@@ -12,6 +12,8 @@ int main(){
     std::string date;
     std::cout << "--source --dest --yyyy-mm-dd\n";
     std::cin >> source >> dest >> date;
+    const std::string key = source + "-" + dest + "-" + date;
+
     std::string source_code = GetYandexCode(source, yandex_codes_path);
     std::string dest_code = GetYandexCode(dest, yandex_codes_path);
 
@@ -35,18 +37,10 @@ int main(){
 
     json data = json::parse(r.text);
 
-    json cache;
-    std::string key = source + dest + date;
-
-    cache[key]["timestamp"] = "2026-04-16T15:30:00";
-    cache[key]["data"] = data; 
-
-    std::ofstream file(routes_cache_path);
-    file << cache.dump(2);
-    file.close();
 
 
-    std::vector<Graph> graphs;
+ 
+    std::vector<Graph> graphs_vector;
 
     for (auto& segment : data["segments"]) {
         std::optional<Graph> graph;
@@ -58,18 +52,18 @@ int main(){
             graph = ParseDirectGraph(segment);
         }
         if (graph) {
-            graphs.push_back(*graph);
+            graphs_vector.push_back(*graph);
         }
     }
 
-    for (size_t i = 0; i < graphs.size(); ++i) {
+    for (size_t i = 0; i < graphs_vector.size(); ++i) {
         std::cout << "\n=== МАРШРУТ " << i+1 << " ===\n";
-        for (size_t j = 0; j < graphs[i].graph.size(); ++j) {
+        for (size_t j = 0; j < graphs_vector[i].graph.size(); ++j) {
             std::cout << "  Сегмент " << j+1 << ": " 
-                    << graphs[i].graph[j].source.title << " -> " 
-                    << graphs[i].graph[j].dest.title << "\n";
-            std::cout << "    Отпр: " << TrimTime(graphs[i].graph[j].departure) << "\n";
-            std::cout << "    Приб: " << TrimTime(graphs[i].graph[j].arrival) << "\n";
+                    << graphs_vector[i].graph[j].source.title << " -> " 
+                    << graphs_vector[i].graph[j].dest.title << "\n";
+            std::cout << "    Отпр: " << TrimTime(graphs_vector[i].graph[j].departure) << "\n";
+            std::cout << "    Приб: " << TrimTime(graphs_vector[i].graph[j].arrival) << "\n";
         }
     }
 

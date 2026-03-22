@@ -38,11 +38,6 @@ struct Graph{
     std::vector<Edge> graph;
 };
 
-struct Routes{
-    std::vector<Graph> Routes;
-    std::string key;
-};
-
 std::optional<Edge> ParseEdge(json data);
 
 std::optional<Graph> ParseDirectGraph(json data);
