@@ -5,6 +5,7 @@
 
 int main(){
     const std::string yandex_codes_path = GetCachePath("cities_code_cache.json");
+    const std::string routes_cache_path = GetCachePath("routes_cache.json");
 
     std::string source;
     std::string dest;
@@ -33,14 +34,19 @@ int main(){
 
 
     json data = json::parse(r.text);
-   
-    
-    for (auto& segment : data["segments"]) {
-        std::cout << "raw\n";
-        std::cout << segment.dump(2) << "\n";
-    }
 
-        std::vector<Graph> graphs;
+    json cache;
+    std::string key = source + dest + date;
+
+    cache[key]["timestamp"] = "2026-04-16T15:30:00";
+    cache[key]["data"] = data; 
+
+    std::ofstream file(routes_cache_path);
+    file << cache.dump(2);
+    file.close();
+
+
+    std::vector<Graph> graphs;
 
     for (auto& segment : data["segments"]) {
         std::optional<Graph> graph;
