@@ -46,3 +46,36 @@ std::optional<Edge> ParseEdge(json data){
     
     return edge;
 }
+
+
+std::optional<Graph> ParseDirectGraph(json data){
+    Graph graph;
+    json& segment = data;
+    if (segment.contains("from") && segment.contains("to")) {
+        auto edge = ParseEdge(segment);
+        if (edge) {
+            graph.graph.push_back(*edge);
+            return graph;
+        }
+    }
+    return std::nullopt;
+    
+}
+
+std::optional<Graph> ParseTransferGraph(json data){
+    Graph graph;
+    if (data.contains("details") && data["details"].is_array()) {
+        for (const auto& segment : data["details"]) {
+            if (segment.contains("from") && segment.contains("to")) {
+                auto edge = ParseEdge(segment);
+                if (edge) {
+                    graph.graph.push_back(*edge);
+                }
+            }
+        }
+    }
+    if (graph.graph.empty()) {
+        return std::nullopt;
+    }
+    return graph;
+}

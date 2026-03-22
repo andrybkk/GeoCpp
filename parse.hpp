@@ -35,7 +35,7 @@ struct Edge{
 };
 
 struct Graph{
-    std::vector<Edge> way;
+    std::vector<Edge> graph;
 };
 
 struct Routes{
@@ -43,3 +43,7 @@ struct Routes{
     std::string key;
 };
 
+std::optional<Edge> ParseEdge(json data);
+
+std::optional<Graph> ParseDirectGraph(json data);
+std::optional<Graph> ParseTransferGraph(json data);

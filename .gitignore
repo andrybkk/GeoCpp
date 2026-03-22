@@ -39,3 +39,10 @@
 
 # debug information files
 *.dwo
+*.swp
+.DS_Store
+
+
+/build/
+api_key.hpp
+Cache/

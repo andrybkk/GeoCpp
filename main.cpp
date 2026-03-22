@@ -3,11 +3,6 @@
 #include "api_key.hpp"
 #include "tools.hpp"
 
-#include "parse.hpp"
-#include "cities_codes_cache.hpp"
-#include "api_key.hpp"
-#include "tools.hpp"
-
 int main(){
     const std::string yandex_codes_path = GetCachePath("cities_code_cache.json");
 
@@ -36,19 +31,40 @@ int main(){
         return 1;
     }
 
-    json data = json::parse(r.text);
 
+    json data = json::parse(r.text);
+   
+    
+    for (auto& segment : data["segments"]) {
+        std::cout << "raw\n";
+        std::cout << segment.dump(2) << "\n";
+    }
+
+        std::vector<Graph> graphs;
 
     for (auto& segment : data["segments"]) {
+        std::optional<Graph> graph;
+        
+        if (segment.contains("details") && segment["details"].is_array()) {
+            graph = ParseTransferGraph(segment);
+        } 
+        else if (segment.contains("from") && segment.contains("to")) {
+            graph = ParseDirectGraph(segment);
+        }
+        if (graph) {
+            graphs.push_back(*graph);
+        }
+    }
 
-        std::string from_station = segment["departure_from"]["title"];
-        std::string to_station = segment["arrival_to"]["title"];
-        std::string departure_time = segment["departure"];
-        std::string arrival_time = segment["arrival"];
-        
-        std::cout << "Отправление: " << from_station << " в " << TrimTime(departure_time) << "\n";
-        std::cout << "Прибытие: " << to_station << " в " << TrimTime(arrival_time) << "\n";
-        
+    for (size_t i = 0; i < graphs.size(); ++i) {
+        std::cout << "\n=== МАРШРУТ " << i+1 << " ===\n";
+        for (size_t j = 0; j < graphs[i].graph.size(); ++j) {
+            std::cout << "  Сегмент " << j+1 << ": " 
+                    << graphs[i].graph[j].source.title << " -> " 
+                    << graphs[i].graph[j].dest.title << "\n";
+            std::cout << "    Отпр: " << TrimTime(graphs[i].graph[j].departure) << "\n";
+            std::cout << "    Приб: " << TrimTime(graphs[i].graph[j].arrival) << "\n";
+        }
     }
 
 }

@@ -18,6 +18,7 @@ set(SOURCES
     main.cpp
     tools.cpp
     cities_codes_cache.cpp
+    parse.cpp
 )
 
 add_executable(run ${SOURCES})
