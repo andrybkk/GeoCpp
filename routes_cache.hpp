@@ -9,5 +9,12 @@
 #include <memory>
 #include <optional>
 #include <expected>
+#include <fstream>
+#include <ctime>
 #include "parse.hpp"
+#include "error_handlers.hpp"
 using json = nlohmann::json;
+
+void AddJsonToCache(const std::string& routes_cache_path, const std::string& key, const json& data);
+
+bool GetJsonFromCache(const std::string& routes_cache_path, const std::string& key, json& data);
