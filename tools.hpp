@@ -7,6 +7,7 @@
 #include <expected>
 namespace fs = std::filesystem;
 
+struct Graph;
 const std::string GetCachePath(std::string cache_file);
 
 std::string TrimTime(const std::string& iso_time);

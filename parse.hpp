@@ -9,6 +9,13 @@
 #include <memory>
 #include <optional>
 #include <expected>
+
+#include "cities_codes_cache.hpp"
+#include "api_key.hpp"
+#include "tools.hpp"
+#include "routes_cache.hpp"
+#include "error_handlers.hpp"
+#include <cpr/cpr.h>
 using json = nlohmann::json;
 
 
@@ -42,3 +49,9 @@ std::optional<Edge> ParseEdge(json data);
 
 std::optional<Graph> ParseDirectGraph(json data);
 std::optional<Graph> ParseTransferGraph(json data);
+
+void ParseRoutesFromJson(std::vector<Graph>& routes, json& data);
+
+std::expected<json, Error> GetJsonFromApi(const std::string& routes_cache_path, const std::string& key, 
+                                          const std::string& source_code, const std::string& dest_code, 
+                                          const std::string& date);

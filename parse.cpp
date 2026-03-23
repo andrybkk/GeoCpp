@@ -79,3 +79,49 @@ std::optional<Graph> ParseTransferGraph(json data){
     }
     return graph;
 }
+
+
+ void ParseRoutesFromJson(std::vector<Graph>& routes, json& data){
+    if (data.contains("segments")) {
+        for (auto& segment : data["segments"]) {
+            std::optional<Graph> graph;
+            
+            if (segment.contains("details") && segment["details"].is_array()) {
+                graph = ParseTransferGraph(segment);
+            } 
+            else if (segment.contains("from") && segment.contains("to")) {
+                graph = ParseDirectGraph(segment);
+            }
+            if (graph) {
+                routes.push_back(*graph);
+            }
+        }
+    }
+}
+
+std::expected<json, Error> GetJsonFromApi(const std::string& routes_cache_path, const std::string& key, 
+                                          const std::string& source_code, const std::string& dest_code, 
+                                          const std::string& date) {
+    cpr::Response r = cpr::Get(
+        cpr::Url{"https://api.rasp.yandex.net/v3.0/search/"},
+        cpr::Parameters{
+            {"apikey", API_KEY},
+            {"from", source_code},
+            {"to", dest_code},
+            {"date", date}, 
+            {"transfers", "true"}
+        }
+    );
+
+    if (r.status_code != 200) {
+        return std::unexpected(Error(ErrorCode::HttpError, "Ошибка HTTP: " + r.text));
+    }
+
+    try {
+        json data = json::parse(r.text);
+        AddJsonToCache(routes_cache_path, key, data); 
+        return data;
+    } catch (const json::parse_error& e) {
+        return std::unexpected(Error(ErrorCode::Unknown, "Ошибка парсинга JSON от API"));
+    }
+}

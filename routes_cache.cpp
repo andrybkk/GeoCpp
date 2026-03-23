@@ -12,7 +12,6 @@ void DeleteOldData(json& cache) {
             continue;
         }
         
-        // Пробуем получить как число
         if (!entry["timestamp"].is_number()) {
             it = cache.erase(it);
             continue;
