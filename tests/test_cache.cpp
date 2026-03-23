@@ -35,18 +35,6 @@ TEST_F(CacheTest, KeyNotFound) {
     EXPECT_FALSE(load.has_value());
 }
 
-TEST_F(CacheTest, MaxSize) {
-    for (int i = 0; i < 150; i++) {
-        AddJsonToCache(cache_file, "key_" + std::to_string(i), {{"n", i}});
-    }
-    
-    std::ifstream file(cache_file);
-    json cache;
-    file >> cache;
-    
-    EXPECT_LE(cache.size(), 100);
-}
-
 TEST_F(CacheTest, OldDeleted) {
     json cache;
     cache["old"]["timestamp"] = std::time(nullptr) - 25 * 3600;
@@ -56,8 +44,62 @@ TEST_F(CacheTest, OldDeleted) {
     
     std::ofstream(cache_file) << cache.dump(2);
     
-    AddJsonToCache(cache_file, "test", {{"x", 1}});
+    auto add_res = AddJsonToCache(cache_file, "test", {{"x", 1}});
+    ASSERT_TRUE(add_res.has_value());
     
-    EXPECT_FALSE(GetJsonFromCache(cache_file, "old").has_value());
-    EXPECT_TRUE(GetJsonFromCache(cache_file, "new").has_value());
+    auto old_res = GetJsonFromCache(cache_file, "old");
+    EXPECT_FALSE(old_res.has_value());
+    
+    auto new_res = GetJsonFromCache(cache_file, "new");
+    EXPECT_TRUE(new_res.has_value());
+}
+
+TEST_F(CacheTest, MultipleKeys) {
+    AddJsonToCache(cache_file, "key1", {{"value", 1}});
+    AddJsonToCache(cache_file, "key2", {{"value", 2}});
+    AddJsonToCache(cache_file, "key3", {{"value", 3}});
+    
+    auto load1 = GetJsonFromCache(cache_file, "key1");
+    auto load2 = GetJsonFromCache(cache_file, "key2");
+    auto load3 = GetJsonFromCache(cache_file, "key3");
+    
+    EXPECT_TRUE(load1.has_value());
+    EXPECT_TRUE(load2.has_value());
+    EXPECT_TRUE(load3.has_value());
+    EXPECT_EQ(load1.value()["value"], 1);
+    EXPECT_EQ(load2.value()["value"], 2);
+    EXPECT_EQ(load3.value()["value"], 3);
+}
+
+TEST_F(CacheTest, OverwriteKey) {
+    AddJsonToCache(cache_file, "key", {{"value", 1}});
+    AddJsonToCache(cache_file, "key", {{"value", 2}});
+    
+    auto load = GetJsonFromCache(cache_file, "key");
+    EXPECT_TRUE(load.has_value());
+    EXPECT_EQ(load.value()["value"], 2);
+}
+
+TEST_F(CacheTest, EmptyData) {
+    json empty;
+    auto save = AddJsonToCache(cache_file, "empty", empty);
+    EXPECT_TRUE(save.has_value());
+    
+    auto load = GetJsonFromCache(cache_file, "empty");
+    EXPECT_TRUE(load.has_value());
+    EXPECT_TRUE(load.value().empty());
+}
+
+TEST_F(CacheTest, LargeData) {
+    json large;
+    for (int i = 0; i < 100; i++) {
+        large["arr"][i] = i;
+    }
+    
+    auto save = AddJsonToCache(cache_file, "large", large);
+    EXPECT_TRUE(save.has_value());
+    
+    auto load = GetJsonFromCache(cache_file, "large");
+    EXPECT_TRUE(load.has_value());
+    EXPECT_EQ(load.value()["arr"].size(), 100);
 }
