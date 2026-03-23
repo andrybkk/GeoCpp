@@ -2,7 +2,9 @@
 
 #include "cities_codes_cache.hpp"
 #include "api_key.hpp"
+#include "error_handlers.hpp"
 #include <filesystem>
+#include <expected>
 namespace fs = std::filesystem;
 
 const std::string GetCachePath(std::string cache_file);

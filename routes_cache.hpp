@@ -13,8 +13,11 @@
 #include <ctime>
 #include "parse.hpp"
 #include "error_handlers.hpp"
+#include "api_key.hpp"
 using json = nlohmann::json;
 
-void AddJsonToCache(const std::string& routes_cache_path, const std::string& key, const json& data);
+void AddJsonToCache(const std::string& routes_cache_path, 
+                    const std::string& key, const json& data);
 
-bool GetJsonFromCache(const std::string& routes_cache_path, const std::string& key, json& data);
+bool GetJsonFromCache(const std::string& routes_cache_path, 
+                      const std::string& key, json& data);

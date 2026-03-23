@@ -1,20 +1,20 @@
 #include "parse.hpp"
 
 template<typename T>
-std::optional<T> OptGet(json data, std::string name){
-    if (data.contains(name) && !data[name].is_null()){
+std::optional<T> OptGet(const json& data, const std::string& name) {
+    if (data.contains(name) && !data[name].is_null()) {
         return data[name];
     }
     return std::nullopt;
-    
 }
 
 template<typename T>
-std::expected<T, std::string> ExpGet(json data, std::string name){
-    if (data.contains(name) && !data[name].is_null()){
-        return data[name];
-    } 
-    return ("missing " + name);
+std::expected<T, std::string> ExpGet(const json& data, const std::string& name) {
+    auto res = OptGet<T>(data, name);
+    if (res) {
+        return *res;
+    }
+    return std::unexpected("Ошибка с полем" + name );
 }
 
 std::optional<Edge> ParseEdge(json data){

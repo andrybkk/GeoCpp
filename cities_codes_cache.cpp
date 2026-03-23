@@ -31,12 +31,17 @@ void MakeActualYandexCodes(const std::string yandex_codes_path){
     }
 }
 
-std::string GetYandexCode(std::string city_name, const std::string yandex_codes_path){
+std::expected<std::string, Error> GetYandexCode(std::string city_name, const std::string yandex_codes_path){
     MakeActualYandexCodes(yandex_codes_path);
     std::ifstream file(yandex_codes_path);
+    if (!file.is_open()) {
+        return std::unexpected(Error(ErrorCode::CacheError, "Не удалось открыть кэш кодов городов"));
+    }
+    
     json data;
     file >> data;
     file.close();
+    
     for (auto& country : data["countries"]){
         for (auto& region : country["regions"]){
             for (auto& settlement : region["settlements"]){
@@ -46,6 +51,5 @@ std::string GetYandexCode(std::string city_name, const std::string yandex_codes_
             }
         }
     }
-    return "error";
-
+    return std::unexpected(Error::city_not_found("Не найден город: " + city_name));
 }

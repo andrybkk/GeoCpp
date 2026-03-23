@@ -5,7 +5,20 @@ void DeleteOldData(json& cache) {
     const int ttl = 24 * 3600;
     
     for (auto it = cache.begin(); it != cache.end(); ) {
-        auto timestamp = (*it)["timestamp"];
+        auto& entry = it.value();
+        
+        if (!entry.contains("timestamp")) {
+            it = cache.erase(it);
+            continue;
+        }
+        
+        // Пробуем получить как число
+        if (!entry["timestamp"].is_number()) {
+            it = cache.erase(it);
+            continue;
+        }
+        
+        time_t timestamp = entry["timestamp"].get<time_t>();
         
         if (now - timestamp > ttl) {
             it = cache.erase(it);
