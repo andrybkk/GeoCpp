@@ -1,23 +1,41 @@
-#include "parse.hpp"
+#include "parse/parse.hpp"
+#include "tools/tools.hpp"
+#include "routes_cache/routes_cache.hpp"
+#include "api_key.hpp"
+#include <cpr/cpr.h>
+
+#ifdef TEST_MODE
+#include "../tests/mocks/mock_http_client.hpp"
+#define HTTP_GET MockGet
+#else
+#define HTTP_GET cpr::Get
+#endif
 
 template<typename T>
 std::optional<T> OptGet(const json& data, const std::string& name) {
     if (data.contains(name) && !data[name].is_null()) {
-        return data[name];
+        return data[name].get<T>();
     }
     return std::nullopt;
 }
 
 template<typename T>
-std::expected<T, std::string> ExpGet(const json& data, const std::string& name) {
+std::expected<T, Error> ExpGet(const json& data, const std::string& name) {
     auto res = OptGet<T>(data, name);
     if (res) {
         return *res;
     }
-    return std::unexpected("Ошибка с полем" + name );
+    return std::unexpected(Error::unknown("Отсутствует поле: " + name));
 }
 
-std::optional<Edge> ParseEdge(json data){
+std::string ExtractApiErrorMessage(const json& error_data) {
+    if (error_data.contains("text")) {
+        return error_data["text"].get<std::string>();
+    }
+    return "Ошибка API";
+}
+
+std::optional<Edge> ParseEdge(json data) {
     Edge edge;
 
     auto arrival = ExpGet<std::string>(data, "arrival");
@@ -47,22 +65,19 @@ std::optional<Edge> ParseEdge(json data){
     return edge;
 }
 
-
-std::optional<Graph> ParseDirectGraph(json data){
+std::optional<Graph> ParseDirectGraph(json data) {
     Graph graph;
-    json& segment = data;
-    if (segment.contains("from") && segment.contains("to")) {
-        auto edge = ParseEdge(segment);
+    if (data.contains("from") && data.contains("to")) {
+        auto edge = ParseEdge(data);
         if (edge) {
             graph.graph.push_back(*edge);
             return graph;
         }
     }
     return std::nullopt;
-    
 }
 
-std::optional<Graph> ParseTransferGraph(json data){
+std::optional<Graph> ParseTransferGraph(json data) {
     Graph graph;
     if (data.contains("details") && data["details"].is_array()) {
         for (const auto& segment : data["details"]) {
@@ -80,8 +95,7 @@ std::optional<Graph> ParseTransferGraph(json data){
     return graph;
 }
 
-
- void ParseRoutesFromJson(std::vector<Graph>& routes, json& data){
+void ParseRoutesFromJson(std::vector<Graph>& routes, json& data) {
     if (data.contains("segments")) {
         for (auto& segment : data["segments"]) {
             std::optional<Graph> graph;
@@ -99,10 +113,12 @@ std::optional<Graph> ParseTransferGraph(json data){
     }
 }
 
-std::expected<json, Error> GetJsonFromApi(const std::string& routes_cache_path, const std::string& key, 
-                                          const std::string& source_code, const std::string& dest_code, 
+std::expected<json, Error> GetJsonFromApi(const std::string& routes_cache_path, 
+                                          const std::string& key, 
+                                          const std::string& source_code, 
+                                          const std::string& dest_code, 
                                           const std::string& date) {
-    cpr::Response r = cpr::Get(
+    cpr::Response r = HTTP_GET(
         cpr::Url{"https://api.rasp.yandex.net/v3.0/search/"},
         cpr::Parameters{
             {"apikey", API_KEY},
@@ -114,14 +130,25 @@ std::expected<json, Error> GetJsonFromApi(const std::string& routes_cache_path, 
     );
 
     if (r.status_code != 200) {
-        return std::unexpected(Error(ErrorCode::HttpError, "Ошибка HTTP: " + r.text));
+        return std::unexpected(Error::http_error("HTTP " + std::to_string(r.status_code)));
     }
 
+    json data;
     try {
-        json data = json::parse(r.text);
-        AddJsonToCache(routes_cache_path, key, data); 
-        return data;
+        data = json::parse(r.text);
     } catch (const json::parse_error& e) {
-        return std::unexpected(Error(ErrorCode::Unknown, "Ошибка парсинга JSON от API"));
+        return std::unexpected(Error::unknown("Ошибка парсинга JSON от API: " + std::string(e.what())));
     }
+
+    if (data.contains("error")) {
+        std::string error_msg = ExtractApiErrorMessage(data["error"]);
+        return std::unexpected(Error::unknown("API: " + error_msg));
+    }
+
+    auto cache_res = AddJsonToCache(routes_cache_path, key, data);
+    if (!cache_res) {
+        std::cerr << "Не удалось сохранить в кэш: " << cache_res.error().message_ << std::endl;
+    }
+
+    return data;
 }
